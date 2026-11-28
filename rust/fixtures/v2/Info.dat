@@ -1,0 +1,39 @@
+{
+  "_version": "2.1.0",
+  "_songName": "Fixture Song",
+  "_songSubName": "(Test Mix)",
+  "_songAuthorName": "Nobody",
+  "_levelAuthorName": "Tester",
+  "_beatsPerMinute": 120,
+  "_songTimeOffset": 0,
+  "_shuffle": 0,
+  "_shufflePeriod": 0.5,
+  "_previewStartTime": 12,
+  "_previewDuration": 10,
+  "_songFilename": "song.egg",
+  "_coverImageFilename": "cover.png",
+  "_environmentName": "DefaultEnvironment",
+  "_difficultyBeatmapSets": [
+    {
+      "_beatmapCharacteristicName": "Standard",
+      "_difficultyBeatmaps": [
+        { "_difficulty": "Easy", "_difficultyRank": 1, "_beatmapFilename": "EasyStandard.dat",
+          "_noteJumpMovementSpeed": 10, "_noteJumpStartBeatOffset": 0,
+          "_customData": { "_difficultyLabel": "Chill", "_requirements": [] } },
+        { "_difficultyRank": 7, "_beatmapFilename": "ExpertStandard.dat",
+          "_noteJumpMovementSpeed": 16.0, "_noteJumpStartBeatOffset": 0.5 },
+        { "_difficulty": "ExpertPlus", "_difficultyRank": 9, "_beatmapFilename": "ExpertPlusStandard.dat",
+          "_noteJumpMovementSpeed": 20, "_noteJumpStartBeatOffset": 0,
+          "_customData": { "_requirements": ["Noodle Extensions"], "_suggestions": ["Chroma"] } }
+      ]
+    },
+    {
+      "_beatmapCharacteristicName": "360Degree",
+      "_difficultyBeatmaps": [
+        { "_difficulty": "Hard", "_difficultyRank": 5, "_beatmapFilename": "Hard360Degree.dat",
+          "_noteJumpMovementSpeed": 14, "_noteJumpStartBeatOffset": 0 }
+      ]
+    }
+  ],
+  "_customData": { "_contributors": [] }
+}

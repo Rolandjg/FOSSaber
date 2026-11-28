@@ -1,0 +1,29 @@
+# Godot editor cache
+.godot/
+*.import.tmp
+# Copies of GDExtension libraries Godot makes while hot-reloading
+*.dll~
+~*.dll
+
+# Generated Android build template (re-created by tools/deploy_quest.sh).
+# Anchored: addons/godotopenxrvendors/.bin/android/ must stay tracked.
+/android/
+# Rust build output, copied libraries and export output
+/rust/target/
+/bin/
+/build/
+
+# Signing keys never belong in the repo
+*.keystore
+*.jks
+
+# Python
+__pycache__/
+*.pyc
+
+# Editors / OS
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

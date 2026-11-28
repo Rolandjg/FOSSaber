@@ -1,0 +1,200 @@
+# Build release packages for Linux, Windows, macOS and Meta Quest, and publish a GitHub release
+# when a version tag (v1.2.3) is pushed. Run it by hand (workflow_dispatch) to build the
+# packages as workflow artifacts without publishing anything.
+#
+# The Quest APK is signed with the release keystore from these repository secrets:
+#   ANDROID_KEYSTORE_BASE64    base64 of the .keystore file
+#   ANDROID_KEYSTORE_ALIAS     key alias
+#   ANDROID_KEYSTORE_PASSWORD  store and key password
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  GODOT_VERSION: 4.7.2
+  NDK_VERSION: 28.1.13356709
+  CARGO_TERM_COLOR: always
+
+jobs:
+  # ---- Rust GDExtension, one release library per platform ----
+
+  lib-linux:
+    # Built on the oldest supported Ubuntu so the library runs on older glibc distros too.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - run: tools/build.sh release linux
+      - uses: actions/upload-artifact@v7
+        with: { name: lib-linux, path: bin/linux/release/libjello_saber.so }
+
+  lib-windows:
+    runs-on: windows-latest
+    env:
+      # Static CRT: no dependency on the Visual C++ redistributable.
+      RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - run: powershell -ExecutionPolicy Bypass -File tools\build.ps1 release windows
+      - uses: actions/upload-artifact@v7
+        with: { name: lib-windows, path: bin/windows/release/jello_saber.dll }
+
+  lib-macos:
+    runs-on: macos-latest
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '11.0'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: 'aarch64-apple-darwin,x86_64-apple-darwin' }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - name: Build a universal (arm64 + x86_64) dylib
+        working-directory: rust
+        run: |
+          cargo build --locked --release --target aarch64-apple-darwin
+          cargo build --locked --release --target x86_64-apple-darwin
+          mkdir -p ../bin/macos/release
+          lipo -create -output ../bin/macos/release/libjello_saber.dylib \
+            target/aarch64-apple-darwin/release/libjello_saber.dylib \
+            target/x86_64-apple-darwin/release/libjello_saber.dylib
+          lipo -info ../bin/macos/release/libjello_saber.dylib
+      - uses: actions/upload-artifact@v7
+        with: { name: lib-macos, path: bin/macos/release/libjello_saber.dylib }
+
+  lib-android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with: { targets: aarch64-linux-android }
+      - uses: Swatinem/rust-cache@v2
+        with: { workspaces: rust }
+      - name: Install the NDK
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;$NDK_VERSION" > /dev/null
+      - run: tools/build.sh release android
+      - uses: actions/upload-artifact@v7
+        with: { name: lib-android, path: bin/android/release/libjello_saber.so }
+
+  # ---- Godot export and packaging ----
+
+  package:
+    needs: [lib-linux, lib-windows, lib-macos, lib-android]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Version
+        run: |
+          if [[ "$GITHUB_REF_TYPE" == tag ]]; then V="$GITHUB_REF_NAME"; else V="dev-${GITHUB_SHA::7}"; fi
+          echo "VERSION=$V" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@v8
+        with: { name: lib-linux, path: bin/linux/release }
+      - uses: actions/download-artifact@v8
+        with: { name: lib-windows, path: bin/windows/release }
+      - uses: actions/download-artifact@v8
+        with: { name: lib-macos, path: bin/macos/release }
+      - uses: actions/download-artifact@v8
+        with: { name: lib-android, path: bin/android/release }
+
+      - name: Let the editor load the extension
+        # The editor itself loads the debug library entry; only release libraries get exported.
+        run: mkdir -p bin/linux/debug && cp bin/linux/release/libjello_saber.so bin/linux/debug/
+
+      - uses: actions/setup-java@v6
+        with: { distribution: temurin, java-version: '17' }
+
+      - name: Android SDK packages
+        # Versions the Godot 4.7 Gradle build template asks for.
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platform-tools" "platforms;android-36" "build-tools;36.1.0" > /dev/null
+
+      - name: Cache Godot and export templates
+        uses: actions/cache@v6
+        with:
+          path: |
+            ${{ runner.temp }}/godot
+            ~/.local/share/godot/export_templates
+          key: godot-export-${{ env.GODOT_VERSION }}-v1
+
+      - name: Install Godot and export templates
+        run: .github/scripts/install_godot.sh templates
+
+      - name: Godot editor settings
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.7.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          export/android/java_sdk_path = "$JAVA_HOME"
+          EOF
+
+      - name: Release keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_ALIAS: ${{ secrets.ANDROID_KEYSTORE_ALIAS }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          [[ -n "$KEYSTORE_BASE64" ]] || { echo "::error::ANDROID_KEYSTORE_BASE64 secret is not set"; exit 1; }
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          {
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PATH=$RUNNER_TEMP/release.keystore"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_USER=$KEYSTORE_ALIAS"
+            echo "GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Import the project
+        run: '"$GODOT" --headless --path . --import || true'
+
+      - name: Export
+        run: |
+          mkdir -p build/linux build/windows build/macos build/quest
+          "$GODOT" --headless --path . --install-android-build-template --export-release "Meta Quest" build/quest/FOSSaber.apk
+          "$GODOT" --headless --path . --export-release "Linux"
+          "$GODOT" --headless --path . --export-release "Windows"
+          "$GODOT" --headless --path . --export-release "macOS"
+          ls -la build/*
+
+      - name: Package
+        run: |
+          mkdir -p dist
+          cp LICENSE build/linux/ && cp LICENSE build/windows/
+          (cd build/linux && zip -qr "$GITHUB_WORKSPACE/dist/FOSSaber-$VERSION-linux-x86_64.zip" .)
+          (cd build/windows && zip -qr "$GITHUB_WORKSPACE/dist/FOSSaber-$VERSION-windows-x86_64.zip" .)
+          cp build/macos/FOSSaber.zip "dist/FOSSaber-$VERSION-macos-universal.zip"
+          cp build/quest/FOSSaber.apk "dist/FOSSaber-$VERSION-quest.apk"
+          for f in dist/*; do
+            [[ -s "$f" ]] || { echo "::error::empty package $f"; exit 1; }
+          done
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: FOSSaber-${{ env.VERSION }}
+          path: dist/*
+
+      - name: Publish the GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Release notes come from the annotated tag's message.
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "FOSSaber $GITHUB_REF_NAME" --notes-from-tag

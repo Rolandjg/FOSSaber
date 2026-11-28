@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <clipPath id="clip-hard">
+      <rect x="14" y="14" width="172" height="172" rx="38" />
+    </clipPath>
+  </defs>
+
+  
+  <g clip-path="url(#clip-hard)">
+    <rect x="14" y="14" width="172" height="172" fill="#FFBE00" />
+    
+    <path d="M 14 54 Q 14 14 54 14 L 146 14 Q 186 14 186 54 L 186 44 Q 186 24 146 24 L 54 24 Q 14 24 14 44 Z" fill="#FFE042" />
+    
+    <path d="M 14 136 Q 14 172 54 172 L 146 172 Q 186 172 186 136 L 186 186 L 14 186 Z" fill="#E68A00" />
+  </g>
+
+  
+  <path d="M 28 56 Q 34 38 48 34" fill="none" stroke="#FFF082" stroke-width="10" stroke-linecap="round" />
+  <circle cx="26" cy="74" r="5" fill="#FFF082" />
+  <path d="M 166 38 Q 172 44 174 52" fill="none" stroke="#FFF082" stroke-width="9" stroke-linecap="round" />
+
+  
+  <path d="M 68 32 L 132 32 Q 138 32 134 38 L 105 64 Q 100 68 95 64 L 66 38 Q 62 32 68 32 Z" fill="#FFFFFF" />
+
+  
+  <ellipse cx="62" cy="96" rx="11" ry="17" fill="#141008" />
+  <ellipse cx="138" cy="96" rx="11" ry="17" fill="#141008" />
+
+  
+  <line x1="78" y1="132" x2="122" y2="132" stroke="#141008" stroke-width="11" stroke-linecap="round" />
+
+  
+  <rect x="14" y="14" width="172" height="172" rx="38" fill="none" stroke="#0A0A0A" stroke-width="14" />
+</svg>

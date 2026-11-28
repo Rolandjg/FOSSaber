@@ -1,0 +1,8 @@
+{
+  "id": "voxel_farm",
+  "name": "Voxel Farm",
+  "version": "1.0.0",
+  "author": "FOSSaber",
+  "description": "A blocky farm valley: cut pigs and cows with a diamond and an iron sword, while the farm hops, bobs and sways to the music.",
+  "api": 1
+}

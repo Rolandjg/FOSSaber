@@ -1,0 +1,120 @@
+; Engine configuration file.
+; FOSSaber — Godot 4.7 OpenXR project.
+
+config_version=5
+
+[application]
+
+config/name="FOSSaber"
+config/description="Free and open-source rhythm slashing VR game."
+config/version="1.0.0"
+run/main_scene="res://src/main/main.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+config/icon="res://icon.svg"
+config/use_custom_user_dir=true
+config/custom_user_dir_name="JelloSaber"
+
+[autoload]
+
+XRBoot="*res://src/main/xr_boot.tscn"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/vsync/vsync_mode=0
+
+[physics]
+
+common/physics_ticks_per_second=90
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=3
+anti_aliasing/quality/msaa_3d=2
+anti_aliasing/quality/use_debanding=true
+environment/defaults/default_clear_color=Color(0, 0, 0, 1)
+
+[shader_globals]
+
+jelly_env_light={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+arena_light_back={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+arena_light_ring={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+arena_light_left={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+arena_light_right={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+arena_light_center={
+"type": "color",
+"value": Color(0, 0, 0, 1)
+}
+saber_light_left_pos={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+saber_light_left_col={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+saber_light_right_pos={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+saber_light_right_col={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+line_px_scale={
+"type": "float",
+"value": 1.0
+}
+arena_energy={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+arena_rave={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+mod_fog_color={
+"type": "color",
+"value": Color(0, 0, 0, 0)
+}
+mod_fog_range={
+"type": "vec2",
+"value": Vector2(40, 120)
+}
+mod_music={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+
+[xr]
+
+openxr/enabled=true
+openxr/reference_space=1
+openxr/foveation_level=0
+openxr/foveation_dynamic=false
+openxr/extensions/hand_tracking=true
+openxr/extensions/hand_tracking_unobstructed_data_source=true
+openxr/extensions/hand_tracking_controller_data_source=false
+shaders/enabled=true
+
+[gui]
+
+theme/custom_font="res://assets/fonts/ui_font.tres"

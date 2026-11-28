@@ -1,0 +1,8 @@
+{
+  "id": "vhs",
+  "name": "VHS",
+  "version": "1.0.0",
+  "author": "FOSSaber",
+  "description": "Play off a worn-out rental tape: colour bleed, wobbly tracking, scanlines, tape hiss and the odd glitch band rolling down the picture.",
+  "api": 1
+}

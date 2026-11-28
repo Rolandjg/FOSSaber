@@ -1,0 +1,23 @@
+{
+  "version": "4.0.1",
+  "song": { "title": "Fixture Four", "subTitle": "", "author": "Nobody" },
+  "audio": { "songFilename": "song.ogg", "songDuration": 20, "audioDataFilename": "BPMInfo.dat",
+             "bpm": 100, "lufs": 0, "previewStartTime": 5, "previewDuration": 10 },
+  "songPreviewFilename": "song.ogg",
+  "coverImageFilename": "cover.jpg",
+  "environmentNames": ["WeaveEnvironment"],
+  "colorSchemes": [],
+  "difficultyBeatmaps": [
+    { "characteristic": "Standard", "difficulty": "Hard",
+      "beatmapAuthors": { "mappers": ["Alice"], "lighters": ["Carol"] },
+      "environmentNameIdx": 0, "beatmapColorSchemeIdx": 0,
+      "noteJumpMovementSpeed": 14, "noteJumpStartBeatOffset": 0,
+      "lightshowDataFilename": "Lightshow.dat", "beatmapDataFilename": "HardStandard.dat" },
+    { "characteristic": "Standard", "difficulty": "ExpertPlus",
+      "beatmapAuthors": { "mappers": ["Alice", "Bob"], "lighters": [] },
+      "environmentNameIdx": 0, "beatmapColorSchemeIdx": 0,
+      "noteJumpMovementSpeed": 18, "noteJumpStartBeatOffset": -0.5,
+      "lightshowDataFilename": "Lightshow.dat", "beatmapDataFilename": "ExpertPlusStandard.dat" }
+  ],
+  "customData": {}
+}

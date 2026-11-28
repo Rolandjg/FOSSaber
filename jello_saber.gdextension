@@ -1,0 +1,16 @@
+[configuration]
+
+entry_symbol = "gdext_rust_init"
+compatibility_minimum = 4.7
+reloadable = true
+
+[libraries]
+
+linux.debug.x86_64 = "res://bin/linux/debug/libjello_saber.so"
+linux.release.x86_64 = "res://bin/linux/release/libjello_saber.so"
+windows.debug.x86_64 = "res://bin/windows/debug/jello_saber.dll"
+windows.release.x86_64 = "res://bin/windows/release/jello_saber.dll"
+macos.debug = "res://bin/macos/debug/libjello_saber.dylib"
+macos.release = "res://bin/macos/release/libjello_saber.dylib"
+android.debug.arm64 = "res://bin/android/debug/libjello_saber.so"
+android.release.arm64 = "res://bin/android/release/libjello_saber.so"

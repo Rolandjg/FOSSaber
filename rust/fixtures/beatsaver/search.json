@@ -1,0 +1,225 @@
+{
+ "docs": [
+  {
+   "id": "747",
+   "name": "Technologic - Daft Punk (Update)",
+   "description": "Expert / Hard / Normal",
+   "uploader": {
+    "id": 44595,
+    "name": "awfulnaut",
+    "verifiedMapper": true
+   },
+   "metadata": {
+    "bpm": 127.45,
+    "duration": 169,
+    "songName": "Technologic",
+    "songSubName": "",
+    "songAuthorName": "Daft Punk",
+    "levelAuthorName": "Awfulnaut"
+   },
+   "stats": {
+    "plays": 0,
+    "downloads": 0,
+    "upvotes": 17199,
+    "downvotes": 405,
+    "score": 0.9754,
+    "reviews": 9,
+    "sentiment": "VERY_POSITIVE"
+   },
+   "uploaded": "2018-06-30T18:30:38Z",
+   "automapper": false,
+   "ranked": false,
+   "qualified": false,
+   "versions": [
+    {
+     "hash": "831247d7d02e948e5d03622748bb130b5057023d",
+     "key": "747",
+     "state": "Published",
+     "createdAt": "2018-06-30T18:30:38Z",
+     "sageScore": 6,
+     "diffs": [
+      {
+       "njs": 10.0,
+       "offset": 0.0,
+       "notes": 375,
+       "bombs": 334,
+       "obstacles": 9,
+       "nps": 2.276,
+       "length": 350.021,
+       "characteristic": "Standard",
+       "difficulty": "Normal",
+       "events": 1321,
+       "chroma": false,
+       "me": false,
+       "ne": false,
+       "cinema": false,
+       "seconds": 165.364,
+       "maxScore": 337755,
+       "environment": "TriangleEnvironment"
+      },
+      {
+       "njs": 10.0,
+       "offset": 0.0,
+       "notes": 480,
+       "bombs": 306,
+       "obstacles": 3,
+       "nps": 2.913,
+       "length": 350.0,
+       "characteristic": "Standard",
+       "difficulty": "Hard",
+       "events": 1321,
+       "chroma": false,
+       "me": false,
+       "ne": false,
+       "cinema": false,
+       "seconds": 165.354,
+       "maxScore": 434355,
+       "environment": "TriangleEnvironment"
+      },
+      {
+       "njs": 10.0,
+       "offset": 0.0,
+       "notes": 662,
+       "bombs": 138,
+       "obstacles": 3,
+       "nps": 4.018,
+       "length": 350.0,
+       "characteristic": "Standard",
+       "difficulty": "Expert",
+       "events": 1327,
+       "chroma": false,
+       "me": false,
+       "ne": false,
+       "cinema": false,
+       "seconds": 165.354,
+       "maxScore": 601795,
+       "environment": "TriangleEnvironment"
+      }
+     ],
+     "downloadURL": "https://r2cdn.beatsaver.com/831247d7d02e948e5d03622748bb130b5057023d.zip",
+     "coverURL": "https://cfcdn.beatsaver.com/831247d7d02e948e5d03622748bb130b5057023d.jpg",
+     "previewURL": "https://cfcdn.beatsaver.com/831247d7d02e948e5d03622748bb130b5057023d.mp3"
+    }
+   ],
+   "curatedAt": "2018-06-30T18:30:38Z",
+   "createdAt": "2018-06-30T18:30:38Z",
+   "updatedAt": "2018-06-30T18:30:38Z",
+   "lastPublishedAt": "2018-06-30T18:30:38Z",
+   "tags": [
+    "pop",
+    "electronic",
+    "rock"
+   ],
+   "bookmarked": false,
+   "declaredAi": "None",
+   "blRanked": false,
+   "blQualified": false
+  },
+  {
+   "id": "36bf",
+   "name": "Daft Punk - Aerodynamic",
+   "description": "An essential classic. You might want to stretch first...\r\nExpert+ and Hard.\r\n\r\nPreview: https://youtu.be/1dAwipwIgDg\r\n\r\nCheck out my other maps, too! If you like them, consider subscribing on YouTube to find out when new maps go live.\r\n\r\nThanks for playing!\r\n\r\nhttps://www.twitch.tv/syntheseizure",
+   "uploader": {
+    "id": 31265,
+    "name": "syntheseizure"
+   },
+   "metadata": {
+    "bpm": 122.88,
+    "duration": 214,
+    "songName": "Aerodynamic",
+    "songSubName": "",
+    "songAuthorName": "Daft Punk",
+    "levelAuthorName": "Syntheseizure"
+   },
+   "stats": {
+    "plays": 0,
+    "downloads": 0,
+    "upvotes": 4545,
+    "downvotes": 152,
+    "score": 0.9641,
+    "reviews": 3
+   },
+   "uploaded": "2019-02-16T17:49:39Z",
+   "automapper": false,
+   "ranked": false,
+   "qualified": false,
+   "versions": [
+    {
+     "hash": "092840ca9a391f34c6af32ac1d6475498de74407",
+     "key": "36bf",
+     "state": "Published",
+     "createdAt": "2019-02-16T17:49:39Z",
+     "sageScore": 5,
+     "diffs": [
+      {
+       "njs": 12.0,
+       "offset": 0.0,
+       "notes": 650,
+       "bombs": 0,
+       "obstacles": 48,
+       "nps": 3.2,
+       "length": 416.0,
+       "characteristic": "Standard",
+       "difficulty": "Hard",
+       "events": 2022,
+       "chroma": false,
+       "me": false,
+       "ne": true,
+       "cinema": false,
+       "seconds": 202.927,
+       "maxScore": 590755,
+       "environment": "BigMirrorEnvironment"
+      },
+      {
+       "njs": 14.0,
+       "offset": 0.0,
+       "notes": 1022,
+       "bombs": 0,
+       "obstacles": 48,
+       "nps": 5.031,
+       "length": 416.0,
+       "characteristic": "Standard",
+       "difficulty": "ExpertPlus",
+       "events": 2022,
+       "chroma": false,
+       "me": false,
+       "ne": false,
+       "cinema": false,
+       "seconds": 202.927,
+       "maxScore": 932995,
+       "environment": "BigMirrorEnvironment"
+      }
+     ],
+     "downloadURL": "https://r2cdn.beatsaver.com/092840ca9a391f34c6af32ac1d6475498de74407.zip",
+     "coverURL": "https://cfcdn.beatsaver.com/092840ca9a391f34c6af32ac1d6475498de74407.jpg",
+     "previewURL": "https://cfcdn.beatsaver.com/092840ca9a391f34c6af32ac1d6475498de74407.mp3"
+    }
+   ],
+   "curatedAt": "2019-02-16T17:49:39Z",
+   "createdAt": "2019-02-16T17:49:39Z",
+   "updatedAt": "2019-02-16T17:49:39Z",
+   "lastPublishedAt": "2019-02-16T17:49:39Z",
+   "tags": [
+    "pop",
+    "rock",
+    "instrumental",
+    "house"
+   ],
+   "bookmarked": false,
+   "declaredAi": "None",
+   "blRanked": false,
+   "blQualified": false
+  },
+  {
+   "id": "zz",
+   "name": "no versions",
+   "metadata": {},
+   "versions": []
+  }
+ ],
+ "info": {
+  "total": 178,
+  "pages": 9,
+  "duration": 0.0
+ }
+}

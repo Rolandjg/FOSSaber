@@ -1,0 +1,27 @@
+{
+  "_version": "2.6.0",
+  "_notes": [
+    { "_time": 4, "_lineIndex": 2, "_lineLayer": 1, "_type": 1, "_cutDirection": 0 },
+    { "_time": 2, "_lineIndex": 1, "_lineLayer": 0, "_type": 0, "_cutDirection": 1 },
+    { "_time": 5, "_lineIndex": 0, "_lineLayer": 2, "_type": 0, "_cutDirection": 1180 },
+    { "_time": 3, "_lineIndex": 3, "_lineLayer": 0, "_type": 1, "_cutDirection": 8 },
+    { "_time": 3.5, "_lineIndex": 1500, "_lineLayer": 0, "_type": 1, "_cutDirection": 1 },
+    { "_time": 6, "_lineIndex": 2, "_lineLayer": 1, "_type": 3, "_cutDirection": 0 }
+  ],
+  "_obstacles": [
+    { "_time": 2, "_lineIndex": 0, "_type": 1, "_duration": 1, "_width": 4 },
+    { "_time": 1, "_lineIndex": 0, "_type": 0, "_duration": 1, "_width": 1 },
+    { "_time": 3, "_lineIndex": 3, "_lineLayer": 1, "_type": 0, "_duration": 0.5, "_width": 1, "_height": 2 },
+    { "_time": 7, "_lineIndex": 0, "_type": 0, "_duration": -1, "_width": 1 }
+  ],
+  "_sliders": [
+    { "_colorType": 1, "_headTime": 8, "_headLineIndex": 2, "_headLineLayer": 0, "_headControlPointLengthMultiplier": 1,
+      "_headCutDirection": 1, "_tailTime": 10, "_tailLineIndex": 3, "_tailLineLayer": 2,
+      "_tailControlPointLengthMultiplier": 1, "_tailCutDirection": 0, "_sliderMidAnchorMode": 1 }
+  ],
+  "_events": [
+    { "_time": 0, "_type": 1, "_value": 3, "_floatValue": 1 },
+    { "_time": 8, "_type": 100, "_value": 0, "_floatValue": 60 }
+  ],
+  "_waypoints": []
+}

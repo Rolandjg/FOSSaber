@@ -1,0 +1,99 @@
+[gd_scene format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/track.gdshader" id="2_track"]
+[ext_resource type="Texture2D" uid="uid://c4ni422qkc5m" path="res://assets/textures/noise.png" id="3_noise"]
+
+[sub_resource type="BoxMesh" id="BoxMesh_lane"]
+size = Vector3(4, 0.02, 180)
+subdivide_width = 4
+subdivide_depth = 90
+
+[sub_resource type="ShaderMaterial" id="Mat_lane"]
+shader = ExtResource("2_track")
+shader_parameter/noise_tex = ExtResource("3_noise")
+
+[node name="Main" type="JelloMain"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+
+[node name="KeyLight" type="DirectionalLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.642788, -0.766044, 0, 0.766044, 0.642788, 0, 10, 0)
+light_color = Color(0.75, 0.82, 1, 1)
+light_energy = 0.38
+light_specular = 1.6
+
+[node name="Lane" type="MeshInstance3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -20)
+mesh = SubResource("BoxMesh_lane")
+surface_material_override/0 = SubResource("Mat_lane")
+
+[node name="Arena" type="Arena" parent="." node_paths=PackedStringArray("world_environment")]
+world_environment = NodePath("../WorldEnvironment")
+
+[node name="Status" type="Label3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.1, -4.5)
+pixel_size = 0.002
+text = "FOSSaber"
+font_size = 64
+outline_size = 8
+
+[node name="NoteField" type="NoteField" parent="." node_paths=PackedStringArray("left_hand", "right_hand", "head")]
+left_hand = NodePath("../XROrigin3D/LeftSaberHand")
+right_hand = NodePath("../XROrigin3D/RightSaberHand")
+head = NodePath("../XROrigin3D/XRCamera3D")
+
+[node name="GameSession" type="GameSession" parent="." node_paths=PackedStringArray("note_field", "lane", "arena", "left_controller", "right_controller")]
+transform = Transform3D(0.616, 0, 0.788, 0, 1, 0, -0.788, 0, 0.616, -2.5, 1.45, -1.6)
+note_field = NodePath("../NoteField")
+lane = NodePath("../Lane")
+arena = NodePath("../Arena")
+left_controller = NodePath("../XROrigin3D/LeftHand")
+right_controller = NodePath("../XROrigin3D/RightHand")
+
+[node name="XROrigin3D" type="XROrigin3D" parent="."]
+
+[node name="XRCamera3D" type="XRCamera3D" parent="XROrigin3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.7, 0)
+near = 0.05
+far = 360.0
+
+[node name="LeftHand" type="XRController3D" parent="XROrigin3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.2, -0.3)
+tracker = &"left_hand"
+pose = &"grip"
+
+[node name="RightHand" type="XRController3D" parent="XROrigin3D"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.2, -0.3)
+tracker = &"right_hand"
+pose = &"grip"
+
+[node name="LeftSaberHand" type="SaberHand" parent="XROrigin3D" node_paths=PackedStringArray("controller")]
+controller = NodePath("../LeftHand")
+
+[node name="Saber" type="Saber" parent="XROrigin3D/LeftSaberHand"]
+
+[node name="RightSaberHand" type="SaberHand" parent="XROrigin3D" node_paths=PackedStringArray("controller")]
+controller = NodePath("../RightHand")
+is_right = true
+
+[node name="Saber" type="Saber" parent="XROrigin3D/RightSaberHand"]
+
+[node name="Mods" type="ModHost" parent="." node_paths=PackedStringArray("session", "note_field", "world_environment", "key_light", "camera", "left_hand", "right_hand", "left_controller", "right_controller")]
+session = NodePath("../GameSession")
+note_field = NodePath("../NoteField")
+world_environment = NodePath("../WorldEnvironment")
+key_light = NodePath("../KeyLight")
+camera = NodePath("../XROrigin3D/XRCamera3D")
+left_hand = NodePath("../XROrigin3D/LeftSaberHand")
+right_hand = NodePath("../XROrigin3D/RightSaberHand")
+left_controller = NodePath("../XROrigin3D/LeftHand")
+right_controller = NodePath("../XROrigin3D/RightHand")
+
+[node name="MenuSystem" type="MenuSystem" parent="." node_paths=PackedStringArray("session", "camera", "left_hand", "right_hand", "left_controller", "right_controller", "mods")]
+session = NodePath("../GameSession")
+camera = NodePath("../XROrigin3D/XRCamera3D")
+left_hand = NodePath("../XROrigin3D/LeftSaberHand")
+right_hand = NodePath("../XROrigin3D/RightSaberHand")
+left_controller = NodePath("../XROrigin3D/LeftHand")
+right_controller = NodePath("../XROrigin3D/RightHand")
+mods = NodePath("../Mods")

@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" width="200" height="200">
+  <defs>
+    <clipPath id="clip-expert-plus">
+      <rect x="14" y="14" width="172" height="172" rx="38" />
+    </clipPath>
+    <linearGradient id="flame-outer" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#FF5500" />
+      <stop offset="100%" stop-color="#FF9900" />
+    </linearGradient>
+    <linearGradient id="flame-inner" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0%" stop-color="#FFCC00" />
+      <stop offset="100%" stop-color="#FFF599" />
+    </linearGradient>
+  </defs>
+
+  
+  <g clip-path="url(#clip-expert-plus)">
+    <rect x="14" y="14" width="172" height="172" fill="#7A040C" />
+    
+    <path d="M 14 54 Q 14 14 54 14 L 146 14 Q 186 14 186 54 L 186 44 Q 186 24 146 24 L 54 24 Q 14 24 14 44 Z" fill="#C90E1E" />
+    
+    <path d="M 14 136 Q 14 172 54 172 L 146 172 Q 186 172 186 136 L 186 186 L 14 186 Z" fill="#4D0005" />
+  </g>
+
+  
+  <path d="M 28 56 Q 34 38 48 34" fill="none" stroke="#E01E2E" stroke-width="10" stroke-linecap="round" />
+  <path d="M 166 38 Q 172 44 174 52" fill="none" stroke="#E01E2E" stroke-width="9" stroke-linecap="round" />
+
+  
+  <path d="M 68 32 L 132 32 Q 138 32 134 38 L 105 64 Q 100 68 95 64 L 66 38 Q 62 32 68 32 Z" fill="#FFFFFF" />
+
+  
+  <line x1="68" y1="90" x2="88" y2="100" stroke="#140202" stroke-width="9" stroke-linecap="round" />
+  <line x1="132" y1="90" x2="112" y2="100" stroke="#140202" stroke-width="9" stroke-linecap="round" />
+
+  
+  <g>
+    <path d="M 82 104 C 76 118 52 124 38 112 C 26 100 28 80 34 72 C 36 80 42 84 46 78 C 44 64 52 54 58 48 C 56 58 66 64 70 76 C 74 86 84 94 82 104 Z" fill="url(#flame-outer)" />
+    <path d="M 74 104 C 68 114 52 118 44 108 C 38 100 42 88 46 84 C 48 90 54 90 56 80 C 58 88 68 92 74 104 Z" fill="url(#flame-inner)" />
+  </g>
+
+  
+  <g>
+    <path d="M 118 104 C 124 118 148 124 162 112 C 174 100 172 80 166 72 C 164 80 158 84 154 78 C 156 64 148 54 142 48 C 144 58 134 64 130 76 C 126 86 116 94 118 104 Z" fill="url(#flame-outer)" />
+    <path d="M 126 104 C 132 114 148 118 156 108 C 162 100 158 88 154 84 C 152 90 146 90 144 80 C 142 88 132 92 126 104 Z" fill="url(#flame-inner)" />
+  </g>
+
+  
+  <line x1="26" y1="124" x2="36" y2="116" stroke="#D91626" stroke-width="7" stroke-linecap="round" />
+  <line x1="34" y1="142" x2="44" y2="132" stroke="#D91626" stroke-width="7" stroke-linecap="round" />
+  <line x1="174" y1="124" x2="164" y2="116" stroke="#D91626" stroke-width="7" stroke-linecap="round" />
+  <line x1="166" y1="142" x2="156" y2="132" stroke="#D91626" stroke-width="7" stroke-linecap="round" />
+
+  
+  <path d="M 62 158 C 62 132 76 122 86 124 C 96 126 96 134 100 134 C 104 134 104 126 114 124 C 124 122 138 132 138 158 C 120 152 80 152 62 158 Z" fill="#FF333D" stroke="#0A0A0A" stroke-width="10" stroke-linejoin="round" stroke-linecap="round" />
+
+  
+  <rect x="14" y="14" width="172" height="172" rx="38" fill="none" stroke="#0A0A0A" stroke-width="14" />
+</svg>

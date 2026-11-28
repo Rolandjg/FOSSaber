@@ -1,0 +1,66 @@
+# Unit tests and a headless smoke run of the game on Linux, Windows and macOS.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  GODOT_VERSION: 4.7.2
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    name: Test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux,   os: ubuntu-latest,  platform: linux,   lib: libjello_saber.so }
+          - { name: Windows, os: windows-latest, platform: windows, lib: jello_saber.dll }
+          - { name: macOS,   os: macos-latest,   platform: macos,   lib: libjello_saber.dylib }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Unit tests
+        working-directory: rust
+        run: cargo test --locked
+
+      - name: Build the GDExtension
+        working-directory: rust
+        run: |
+          cargo build --locked
+          mkdir -p ../bin/${{ matrix.platform }}/debug
+          cp target/debug/${{ matrix.lib }} ../bin/${{ matrix.platform }}/debug/
+
+      - name: Cache Godot
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/godot
+          key: godot-${{ env.GODOT_VERSION }}-${{ runner.os }}
+
+      - name: Install Godot
+        run: .github/scripts/install_godot.sh
+
+      - name: Import the project
+        # The first import also generates .godot/; Godot's exit code here isn't meaningful.
+        run: '"$GODOT" --headless --path . --import || true'
+
+      - name: Smoke test (demo song, autoplayer)
+        run: .github/scripts/smoke.sh
