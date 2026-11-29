@@ -2,13 +2,15 @@
 //!
 //! A mod is a folder with a `mod.json` (its id, name, version, author, description) and a
 //! `main.lua`, the entry point, plus whatever it brings along (sounds, textures, glTF models,
-//! more Lua). Mods live in `res://mods/` (shipped with the game) and `user://mods/` (installed
-//! by the player, or from GitHub in the *Mods* menu). See `docs/modding.md` for the Lua API.
+//! more Lua). Mods live in `user://mods/` (installed from the *Browse* list ([`catalog`]), from a
+//! typed GitHub repo, or by hand); a build can also ship some in `res://mods/`. See
+//! `docs/modding.md` for the Lua API.
 //!
 //! How it fits together:
 //! - [`host::ModHost`] (a node in the main scene) finds the mods, remembers which are on
 //!   (`user://mods.json`), runs each enabled one in its own sandboxed Lua state
-//!   ([`runtime`]), installs from GitHub, and every frame hands the mods the game's events.
+//!   ([`runtime`]), installs from GitHub, fetches the [`catalog`], and every frame hands the
+//!   mods the game's events.
 //! - The game never waits on Lua and Lua never touches the game's Rust nodes directly. Mods
 //!   write *overrides* into the shared [`State`] here (note models, saber models, sounds,
 //!   colours, hidden scenery), which the game reads where it needs them, and the game pushes
@@ -24,6 +26,7 @@
 //!   nodes are freed, and [`State::generation`] goes up so the sabers, notes and scenery
 //!   rebuild themselves.
 
+pub mod catalog;
 pub mod host;
 pub mod install;
 pub mod manifest;
@@ -570,10 +573,14 @@ mod tests {
         assert!(copy.has_sway(), "appending keeps the weights");
     }
 
-    /// Loads the shipped Jell-O Mode mod against a mock API and fires its callbacks.
+    /// Loads the Jell-O Mode mod (a checkout of `Rolandjg/fossaber-jello-mode`) against a mock
+    /// API and fires its callbacks:
+    /// `JELLO_MOD_DIR=/path/to/fossaber-jello-mode cargo test jello_mode -- --ignored`
     #[test]
-    fn shipped_jello_mode_manifest_and_lua_validate() {
-        let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../mods/jello_mode");
+    #[ignore]
+    fn jello_mode_manifest_and_lua_validate() {
+        let dir = std::env::var("JELLO_MOD_DIR").expect("set JELLO_MOD_DIR to a checkout of the Jell-O Mode mod");
+        let root = Path::new(&dir);
         let text = std::fs::read_to_string(root.join("mod.json")).expect("jello_mode mod.json");
         let m = manifest::parse(&text).expect("valid jello_mode manifest");
         assert_eq!(m.id, "jello_mode");

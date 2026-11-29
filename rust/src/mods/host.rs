@@ -1,8 +1,8 @@
 //! [`ModHost`]: the node that runs the mods.
 //!
-//! - **Finding mods**: every folder in `res://mods/` (shipped with the game) and
-//!   `user://mods/` (installed) with a `mod.json` and a `main.lua`. An installed mod with the
-//!   same id as a shipped one replaces it.
+//! - **Finding mods**: every folder in `user://mods/` (installed) and `res://mods/` (shipped
+//!   with a build, if any) with a `mod.json` and a `main.lua`. An installed mod with the same id
+//!   as a shipped one replaces it.
 //! - **Which are on**: `user://mods.json` (`{"enabled": ["id", …], "order": "priority", "off":
 //!   {"id": ["sabers", …]}, "known": {…}}`). `enabled` is the priority order, top first; `off`
 //!   is the features the player switched off per mod, `known` what each mod used last time (see
@@ -16,7 +16,10 @@
 //! - **Every frame** (after the note field): refresh the snapshot mods read (`game.*`), turn
 //!   phase changes into `pause` / `resume` / `song_end` / `menu`, send `beat`s, `update`, and the
 //!   note field's events, then apply haptics the mods asked for and move their particles.
-//! - **Installing**: `owner/repo` → GitHub zip → `user://mods/<id>/` → on.
+//! - **Installing**: `owner/repo` → GitHub zip → `user://mods/<id>/` (plus a note of where it
+//!   came from) → on.
+//! - **Catalog**: the index of installable mods ([`super::catalog`]), fetched when the Browse
+//!   screen opens and cached in `user://mod_index.json` for when the game is offline.
 
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
@@ -30,6 +33,7 @@ use mlua::{Lua, MultiValue, Value};
 
 use super::features::{self, Feature};
 use super::manifest::{self, Manifest, ENTRY_FILE, MANIFEST_FILE};
+use super::catalog::{self, CatalogMod, Source};
 use super::{api, fx, install, render, runtime, with, Event, SongInfo, When};
 use crate::game_session::{GameSession, Phase};
 use crate::maps::model::Hand;
@@ -41,6 +45,10 @@ const SHIPPED_DIR: &str = "res://mods";
 const USER_DIR: &str = "user://mods";
 const ENABLED_FILE: &str = "user://mods.json";
 const DATA_DIR: &str = "user://mod_data";
+/// The last catalog fetched, for offline use.
+const CATALOG_CACHE: &str = "user://mod_index.json";
+/// Fetch the catalog again after this long (seconds) when the Browse screen reopens.
+const CATALOG_MAX_AGE: f64 = 600.0;
 /// GitHub zips can be big (repos with art); this is the most we'll fetch.
 const DOWNLOAD_LIMIT: i32 = 128 * 1024 * 1024;
 
@@ -55,6 +63,19 @@ pub struct ModEntry {
     pub enabled: bool,
     /// Why it won't load (bad manifest, newer API, Lua error).
     pub error: Option<String>,
+    /// Where it was installed from (none for shipped, hand-copied or older installs).
+    pub source: Option<Source>,
+}
+
+/// Where the catalog stands.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub enum CatalogState {
+    #[default]
+    Idle,
+    Loading,
+    Ready,
+    /// The fetch failed (the list may still hold the cached copy).
+    Failed(String),
 }
 
 /// What the original scene looked like, to put back when mods change it.
@@ -116,6 +137,12 @@ pub struct ModHost {
     http: Option<HttpLane<String>>,
     /// What the menu shows under the list (install progress, errors).
     status: String,
+    /// Where the running install comes from, written next to the mod once it's in.
+    installing: Option<Source>,
+    catalog: Vec<CatalogMod>,
+    catalog_state: CatalogState,
+    /// Engine time (seconds) of the last successful catalog fetch.
+    catalog_at: Option<f64>,
     /// `--mods` picked the mods: don't overwrite the player's saved choice.
     no_save: bool,
     base: Base<Node3D>,
@@ -132,10 +159,10 @@ impl INode3D for ModHost {
         self.base_mut().add_child(&scene);
         self.scene = Some(scene);
         let mut node = self.to_gd().upcast::<Node>();
-        self.http = Some(HttpLane::new(&mut node, "ModDownload", 1, 120.0, DOWNLOAD_LIMIT));
+        self.http = Some(HttpLane::new(&mut node, "ModDownload", 1, 120.0, DOWNLOAD_LIMIT).with_server("GitHub"));
         let _ = DirAccess::make_dir_recursive_absolute(USER_DIR);
         // `--mods=a,b`: run exactly these (in this order) for this session, without saving.
-        // `--jello`: shorthand to enable the shipped `jello_mode` mod for this session.
+        // `--jello`: shorthand to enable the `jello_mode` mod (if installed) for this session.
         let saved = load_enabled();
         self.off = saved.off;
         self.known = saved.known;
@@ -321,10 +348,76 @@ impl ModHost {
         };
         self.status = format!("Downloading {}…", spec.label());
         godot_print!("[Mods] installing {} from {}", spec.label(), spec.zip_url());
+        self.installing = Some(Source { repo: format!("{}/{}", spec.owner, spec.repo), reference: spec.reference.clone().unwrap_or_default() });
         if let Some(h) = self.http.as_mut() {
             h.cancel(&"install".to_string());
             h.get("install".to_string(), &spec.zip_url());
         }
+    }
+
+    // ---- the catalog ----
+
+    /// The installable mods (empty until the first fetch or cache read).
+    pub fn catalog(&self) -> &[CatalogMod] {
+        &self.catalog
+    }
+
+    pub fn catalog_state(&self) -> &CatalogState {
+        &self.catalog_state
+    }
+
+    /// Fetch the catalog unless a fresh copy is already here (`force`: fetch anyway). The cached
+    /// copy shows meanwhile.
+    pub fn fetch_catalog(&mut self, force: bool) {
+        if self.catalog.is_empty() {
+            if let Some(list) = crate::user_files::read(CATALOG_CACHE).and_then(|t| catalog::parse(&t).ok()) {
+                self.catalog = list;
+            }
+        }
+        let now = godot::classes::Time::singleton().get_ticks_msec() as f64 / 1000.0;
+        let fresh = self.catalog_at.is_some_and(|t| now - t < CATALOG_MAX_AGE);
+        if (fresh && !force) || self.catalog_state == CatalogState::Loading {
+            return;
+        }
+        let url = crate::cmdline::value("--mod-index").unwrap_or_else(|| catalog::INDEX_URL.to_string());
+        godot_print!("[Mods] fetching the catalog from {url}");
+        self.catalog_state = CatalogState::Loading;
+        if let Some(h) = self.http.as_mut() {
+            h.get("catalog".to_string(), &url);
+        }
+    }
+
+    /// The catalog download finished: use it and cache it, or keep what we had.
+    fn finish_catalog(&mut self, result: Result<Vec<u8>, String>) {
+        let parsed = result.and_then(|bytes| {
+            let text = String::from_utf8(bytes).map_err(|_| "The mod list is damaged".to_string())?;
+            catalog::parse(&text).map(|list| (list, text))
+        });
+        match parsed {
+            Ok((list, text)) => {
+                godot_print!("[Mods] catalog: {} mods", list.len());
+                let _ = crate::user_files::write_atomic(CATALOG_CACHE, &text);
+                self.catalog = list;
+                self.catalog_state = CatalogState::Ready;
+                self.catalog_at = Some(godot::classes::Time::singleton().get_ticks_msec() as f64 / 1000.0);
+            }
+            Err(e) => {
+                godot_warn!("[Mods] catalog: {e}");
+                self.catalog_state = CatalogState::Failed(e);
+            }
+        }
+    }
+
+    /// How catalog mod `m` stands against the installed mods.
+    pub fn catalog_status(&self, m: &CatalogMod) -> catalog::Status {
+        let installed = self.entries.iter().find(|e| e.manifest.id == m.id && !e.shipped);
+        let installed = installed.map(|e| catalog::Installed { version: &e.manifest.version, source: e.source.as_ref() });
+        catalog::status(m, installed, super::API_VERSION)
+    }
+
+    /// An install is downloading.
+    pub fn is_installing(&self) -> bool {
+        self.http.as_ref().is_some_and(|h| h.is_pending(&"install".to_string()))
     }
 
     /// Report download progress and finish a GitHub install once the zip arrives.
@@ -337,11 +430,22 @@ impl ModHost {
             }
         }
         for r in h.poll() {
+            if r.tag == "catalog" {
+                self.finish_catalog(r.result);
+                continue;
+            }
+            let source = self.installing.take();
             match r.result {
                 Err(e) => self.status = format!("Download failed: {e}"),
                 Ok(bytes) => match install::install_zip(&bytes, &PathBuf::from(globalize(USER_DIR))) {
                     Ok(m) => {
                         godot_print!("[Mods] installed {} ({})", m.name, m.id);
+                        if let Some(src) = source {
+                            let path = globalize(&format!("{USER_DIR}/{}/{}", m.id, catalog::SOURCE_FILE));
+                            if let Err(e) = std::fs::write(&path, catalog::source_json(&src)) {
+                                godot_warn!("[Mods] can't write {path}: {e}");
+                            }
+                        }
                         self.status = format!("Installed {}", m.name);
                         self.enabled.retain(|e| e != &m.id);
                         self.enabled.insert(0, m.id.clone());
@@ -385,7 +489,8 @@ impl ModHost {
                     error = Some(format!("needs a newer game (mod API {}, game API {})", manifest.api, super::API_VERSION));
                 }
                 let id = manifest.id.clone();
-                found.insert(id, ModEntry { manifest, root, shipped, enabled: false, error });
+                let source = crate::user_files::read(&format!("{root}/{}", catalog::SOURCE_FILE)).and_then(|t| catalog::parse_source(&t));
+                found.insert(id, ModEntry { manifest, root, shipped, enabled: false, error, source });
             }
         }
         let mut entries: Vec<ModEntry> = found.into_values().collect();

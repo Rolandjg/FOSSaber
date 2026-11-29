@@ -38,10 +38,13 @@ Built with [Godot 4.7](https://godotengine.org) and Rust ([godot-rust](https://g
 ## Mods
 
 Mods are Lua 5.4 scripts, so a text editor is all you need. In the game, press **Mods** to turn
-mods on and off, or to install one from GitHub (type `owner/repo`).
+mods on and off, **Browse** to install one from the list, or **Install from GitHub** to type a
+repo (`owner/repo`).
 
-A few mods ship with the game in [`mods/`](mods): **Jell-O Mode**, **Bloodbath**, **Drunk Mode**,
-**VHS** and **Voxel Farm**. They're good examples to start from.
+The list is [the mod index](https://github.com/Rolandjg/fossaber-mod-index): every public GitHub
+repo with the **`fossaber-mod`** topic, rebuilt hourly. To list your mod, add that topic to its
+repo. **Jell-O Mode**, **Bloodbath**, **Drunk Mode**, **VHS** and **Voxel Farm** are there
+(`Rolandjg/fossaber-*`), and they're good examples to start from.
 
 ### Making mods
 

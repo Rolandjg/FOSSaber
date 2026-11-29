@@ -26,7 +26,11 @@ Open the menu and press **Mods** (top of the middle panel, next to Quit).
 - **Turn a mod on or off**: pick it in the list, then press **Turn on** / **Turn off**. Changes
   apply right away; no restart needed. Mods that are on show a filled dot ●, and a ⚠ means the
   mod hit an error (pick it to see the message).
-- **Install from GitHub**: press **Install from GitHub**, type the repository as
+- **Browse**: press **Browse** for the list of mods anyone can install. **Search** narrows it
+  (every word must match the name, author or description). Pick one and press **Install**; a
+  mod you have shows ●, and ↑ when there's a newer version (press **Update**). See
+  [Getting your mod listed](#getting-your-mod-listed).
+- **Install from GitHub**: for a mod that isn't listed, press **Install from GitHub**, type the repository as
   `owner/repo` (for example `someone/cool-saber-mod`) and press **Install**. The game
   downloads it, unpacks it and turns it on. You can also type `owner/repo@branch` (or a tag)
   for a particular version, or paste a full `https://github.com/owner/repo` link. Installing a
@@ -34,8 +38,7 @@ Open the menu and press **Mods** (top of the middle panel, next to Quit).
 - **Priority**: while the Mods screen is open, the right panel lists the mods that are on,
   top to bottom. See [Using several mods together](#using-several-mods-together).
 - **Settings**: mods that have options show a **Settings** button; it opens the mod's own panel.
-- **Delete**: the bin button removes an installed mod. Mods that come with the game can only be
-  turned off.
+- **Delete**: the bin button removes an installed mod.
 
 Installing by hand works too: copy the mod's folder (the one with `mod.json` and `main.lua` in
 it) into the mods folder and press **Reload**:
@@ -44,7 +47,7 @@ it) into the mods folder and press **Reload**:
 |---|---|
 | Linux | `~/.local/share/JelloSaber/mods/` |
 | Windows | `%APPDATA%\JelloSaber\mods\` |
-| Quest | app-private: use *Install from GitHub*, or `tools/push_mod_quest.sh path/to/mod` with a debug build |
+| Quest | app-private: use *Browse* or *Install from GitHub*, or `tools/push_mod_quest.sh path/to/mod` with a debug build |
 
 ### Using several mods together
 
@@ -134,25 +137,27 @@ Put the folder in your mods folder, open **Mods**, press **Reload**, pick *My Fi
 `godot4 --path .` to see it, or read `logs/godot.log` in the game's data folder). Errors show
 in the Mods menu next to the mod and in the log, with the file and line.
 
-> **Example**: the game ships with **Voxel Farm** (`mods/voxel_farm/`), a whole blocky farm
+> **Examples**: these are all in the Browse list, and their repos are worth reading.
+>
+> **Voxel Farm** ([`Rolandjg/fossaber-voxel-farm`](https://github.com/Rolandjg/fossaber-voxel-farm)), a whole blocky farm
 > world made only in Lua: pig and cow notes, sword sabers, generated animal sounds, food
 > particles, and animals and trees that move to the music. Read it for working examples of
 > nearly everything below.
 >
-> **Bloodbath** (`mods/bloodbath/`) shows notes that turn with their cut direction
+> **Bloodbath** ([`Rolandjg/fossaber-bloodbath`](https://github.com/Rolandjg/fossaber-bloodbath)) shows notes that turn with their cut direction
 > (`upright = false`, `size = false`): meat blocks with a bone on the side the swing starts
 > from, plus blood sprays aimed along `cut.direction` and splats pooled on the track.
 >
-> **Jell-O Mode** (`mods/jello_mode/`) enables the engine's translucent wobbling Jell-O cubes
+> **Jell-O Mode** ([`Rolandjg/fossaber-jello-mode`](https://github.com/Rolandjg/fossaber-jello-mode)) enables the engine's translucent wobbling Jell-O cubes
 > and gel splats via `notes.set_jelly`, alongside sculpted dessert spoons, gummy blades, a
 > blackberry Jell-O bundt-mold bomb, squishy synthesised SFX, and beat-bouncing Jell-O towers.
 >
-> **VHS** (`mods/vhs/`) makes the game look like a worn rental tape: colour bleed, wobbly
+> **VHS** ([`Rolandjg/fossaber-vhs`](https://github.com/Rolandjg/fossaber-vhs)) makes the game look like a worn rental tape: colour bleed, wobbly
 > tracking, scanlines, tape hiss and the odd glitch band rolling down the screen. It's one
 > [`render.pass`](#render-the-rendering-pipeline) with an intensity slider and a toggle that
 > drives a parameter.
 >
-> **Drunk Mode** (`mods/drunk_mode/`): during songs the world sways and turns, splits into
+> **Drunk Mode** ([`Rolandjg/fossaber-drunk-mode`](https://github.com/Rolandjg/fossaber-drunk-mode)): during songs the world sways and turns, splits into
 > drifting double vision, smears outward and swims in colour, and the bass knocks it sideways.
 > It shows how to drive shader parameters from Lua every frame: `on("update")` turns
 > `game.bands()` into a kick and a sway clock and sends them with `pass:set`.
@@ -179,6 +184,22 @@ cool_mod/
 
 For GitHub, the repository can be the mod folder itself (`mod.json` and `main.lua` at the top)
 or contain it in a subfolder; the installer picks the shallowest folder that has both files.
+
+### Getting your mod listed
+
+Add the topic **`fossaber-mod`** to your mod's public GitHub repo (the ⚙ next to *About* on the
+repo's page). Within an hour it shows up in every player's **Browse** list. How it works:
+
+- [`Rolandjg/fossaber-mod-index`](https://github.com/Rolandjg/fossaber-mod-index) runs a GitHub
+  Action every hour. It searches for repos with the topic, checks each one's `mod.json` at the
+  default branch's latest commit, and publishes the result as one `index.json`. The game reads
+  only that file.
+- The list shows your `mod.json`'s `name`, `author`, `version` and `description`, and the
+  repo's stars. A repo whose `mod.json` lacks a valid `id` and `name` is left out (the index's
+  Action log says why).
+- Players install the commit the index checked. Push a change and within the hour it shows as
+  an update for everyone who has the mod.
+- Installed mods remember where they came from in `installed_from.json` in their folder.
 
 ### Data folder (texture packs)
 
@@ -972,7 +993,8 @@ stopped with a "took too long" error.
   **Reload**.
 - **"needs a newer game"**: the mod's `api` is higher than this game's; update the game.
 - **Install failed**: the repo must be public and have a folder with `mod.json` and `main.lua`.
-  GitHub also limits how often you can download without an account (60 times an hour).
+- **My mod isn't in Browse**: it needs the `fossaber-mod` topic on a public repo and a valid
+  `mod.json`; give the hourly index time, then press **Refresh**.
 - **My model is invisible**: check its size and position (metres; y = 0 is the floor), and that
   it isn't lost in the fog. Faces are drawn from both sides, so winding never hides them.
 - **My mod's sabers (or notes, world…) don't show**: another mod higher in the **Priority**

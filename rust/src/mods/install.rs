@@ -27,12 +27,11 @@ pub struct RepoSpec {
 }
 
 impl RepoSpec {
-    /// The zip of the repo at its reference (GitHub redirects this to the download).
+    /// The zip of the repo at its reference (`HEAD` = the default branch). GitHub's archive
+    /// server, not the API, so downloads don't count against the API's 60-an-hour limit.
     pub fn zip_url(&self) -> String {
-        match &self.reference {
-            Some(r) => format!("https://api.github.com/repos/{}/{}/zipball/{}", self.owner, self.repo, r),
-            None => format!("https://api.github.com/repos/{}/{}/zipball", self.owner, self.repo),
-        }
+        let reference = self.reference.as_deref().unwrap_or("HEAD");
+        format!("https://codeload.github.com/{}/{}/zip/{reference}", self.owner, self.repo)
     }
 
     /// Short display form: `owner/repo` or `owner/repo@ref`.
@@ -213,7 +212,7 @@ mod tests {
         assert!(parse_spec("a/b/c").is_err());
         assert!(parse_spec("../x/y").is_err());
         assert!(parse_spec("a b/c").is_err());
-        assert_eq!(parse_spec(" o/r ").unwrap().zip_url(), "https://api.github.com/repos/o/r/zipball");
+        assert_eq!(parse_spec(" o/r ").unwrap().zip_url(), "https://codeload.github.com/o/r/zip/HEAD");
     }
 
     #[test]

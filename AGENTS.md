@@ -16,7 +16,6 @@ rust/src/                                the crate (ignored by Godot via .gdigno
   net/                                   BeatSaver client, HTTP lane
   *.rs (top level)                       Godot nodes: note_field, game_session, main_scene, saber, arena, audio...
 assets/shaders/                          .gdshader files; assets/maps/jello_demo.zip = bundled demo map
-mods/                                    shipped mods (also examples)
 tools/                                   build/deploy/Quest helpers (.sh for Linux/macOS, .ps1 for Windows)
 bin/, build/, android/                   generated, gitignored
 ```
@@ -51,6 +50,7 @@ Flags go after `--`: `godot4 --path . --xr-mode off --max-fps 90 -- --demo`.
 ## Design direction (user preferences)
 - Menus: three side-by-side panels, UI only, in a vast dark hall (polished floor, glass hex track). No beams, smoke or dust. Terse panels: no hint/help text. Blade-cut style: tight chamfered corners, lit left edge, no soft rounded boxes.
 - Notes: classic glossy clear-coat blocks with the arrow at the edge by default; the Jell-O look is the *Jell-O Mode* mod.
+- Mods: none ship with the game. Browse lists the mod index (`Rolandjg/fossaber-mod-index`, an hourly Action indexing GitHub repos tagged `fossaber-mod`); the example mods live in `Rolandjg/fossaber-*` repos.
 - Cuts: `slash.wav` is the slash sound; swing speed drives halves/sparks/haptics; hit-stop; restrained saber glow. Sabers touching: haptics + sparks, **never** a sound.
 - Walls: translucent glass in per-side saber colours. Lighting: dark when quiet, rave-bright on peaks.
 

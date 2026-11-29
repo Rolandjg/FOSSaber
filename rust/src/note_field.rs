@@ -32,8 +32,8 @@
 //!
 //! Looks: by default the notes are reflective anodized metallic blocks under an optical glass coat
 //! (`note_body.gdshader`, `note_cap.gdshader`) with the arrow's wide side at the edge the swing
-//! starts from, no wobble, and a spray of sparks on a cut. Mods (such as the shipped `jello_mode`
-//! mod) can enable translucent wobbling Jell-O cubes and gel splats via `notes.set_jelly`.
+//! starts from, no wobble, and a spray of sparks on a cut. Mods (such as Jell-O Mode,
+//! `Rolandjg/fossaber-jello-mode`) can enable translucent wobbling Jell-O cubes and gel splats via `notes.set_jelly`.
 //!
 //! M6: the modifiers (No Bombs / Walls / Arrows, Ghost Notes, No Fail) and the NJS override
 //! come in with [`FieldOptions`] when a chart is loaded; colours and calm debris can change any time.

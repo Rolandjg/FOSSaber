@@ -55,7 +55,8 @@ use crate::maps::model::{characteristics, same_characteristic, step_characterist
 use crate::saber_hand::{PoseSource, SaberHand};
 use crate::score_hud::group_thousands;
 use crate::settings_store;
-use crate::mods::host::ModHost;
+use crate::mods::catalog::{self, CatalogMod};
+use crate::mods::host::{CatalogState, ModHost};
 use crate::mods::settings as mod_settings;
 use crate::xr_boot::XrBoot;
 
@@ -109,6 +110,8 @@ pub(super) enum Screen {
     Mods,
     /// The picked mod's own settings panel.
     ModSettings,
+    /// The catalog: mods anyone can install (see [`crate::mods::catalog`]).
+    ModBrowse,
     /// Beside the Mods screen: the enabled mods in priority order (drag to reorder), and what
     /// the picked one adds, each part switchable.
     ModOrder,
@@ -129,13 +132,16 @@ impl Screen {
         match self {
             Screen::Settings | Screen::Calibrate | Screen::ColorPick => LEFT,
             Screen::Online | Screen::Browser | Screen::Filters | Screen::ModOrder => RIGHT,
-            Screen::Solo | Screen::Pause | Screen::Keyboard | Screen::ConfirmDelete | Screen::Mods | Screen::ModSettings => MAIN,
+            Screen::Solo | Screen::Pause | Screen::Keyboard | Screen::ConfirmDelete | Screen::Mods | Screen::ModSettings | Screen::ModBrowse => MAIN,
         }
     }
 
     /// Covers a panel's home screen, so Back has somewhere to go.
     fn is_sub(self) -> bool {
-        matches!(self, Screen::Calibrate | Screen::Filters | Screen::Keyboard | Screen::Pause | Screen::ColorPick | Screen::ConfirmDelete | Screen::Mods | Screen::ModSettings)
+        matches!(
+            self,
+            Screen::Calibrate | Screen::Filters | Screen::Keyboard | Screen::Pause | Screen::ColorPick | Screen::ConfirmDelete | Screen::Mods | Screen::ModSettings | Screen::ModBrowse
+        )
     }
 }
 
@@ -146,13 +152,15 @@ pub(super) enum KeyboardTarget {
     Online,
     /// `owner/repo` of a mod to install.
     ModRepo,
+    /// A search of the mod catalog.
+    ModSearch,
 }
 
 impl KeyboardTarget {
     /// Where the keyboard comes up: over the search box it types into.
     fn panel(self) -> usize {
         match self {
-            KeyboardTarget::Library | KeyboardTarget::ModRepo => MAIN,
+            KeyboardTarget::Library | KeyboardTarget::ModRepo | KeyboardTarget::ModSearch => MAIN,
             KeyboardTarget::Online => RIGHT,
         }
     }
@@ -207,6 +215,13 @@ pub(super) enum Action {
     ModToggle,
     ModDelete,
     ModReload,
+    /// Browse screen: open it (and fetch the catalog), pick a row, turn the page, install the
+    /// picked mod, fetch the catalog again.
+    ModBrowse,
+    BrowseRow(usize),
+    BrowsePage(i32),
+    BrowseInstall,
+    BrowseRefresh,
     /// Mod settings: open the picked mod's panel, turn its page, and work its controls (by index).
     ModSettings,
     ModSetPage(i32),
@@ -363,7 +378,27 @@ pub struct MenuSystem {
     order_drawn: String,
     /// What the right panel showed before the Mods screen took it over.
     right_before_mods: Option<Screen>,
+    browse_ui: Option<BrowseUi>,
+    browse_page: usize,
+    /// The picked catalog mod's repo.
+    browse_selected: Option<String>,
+    browse_query: String,
+    /// What the Browse screen was last drawn from.
+    browse_drawn: String,
     base: Base<Node3D>,
+}
+
+/// The Browse screen's widgets.
+struct BrowseUi {
+    rows: Vec<Gd<Button>>,
+    page: Gd<Label>,
+    search: Gd<Button>,
+    name: Gd<Label>,
+    meta: Gd<Label>,
+    repo: Gd<Label>,
+    description: Gd<Label>,
+    install: Gd<Button>,
+    status: Gd<Label>,
 }
 
 /// The Mods screen's widgets.
@@ -475,6 +510,7 @@ impl INode3D for MenuSystem {
         self.build_mods_screen();
         self.build_mod_settings_screen();
         self.build_mod_order_screen();
+        self.build_browse_screen();
         if self.is_xr {
             // Show all VR menu panels (including the results buttons) on sharp composition layers.
             let mode = cmdline::value("--menu-layer").unwrap_or_else(|| "under".into());
@@ -574,6 +610,9 @@ impl INode3D for MenuSystem {
         }
         if self.shown[MAIN] == Screen::ModSettings && self.panels[MAIN].is_visible() {
             self.refresh_mod_settings();
+        }
+        if self.shown[MAIN] == Screen::ModBrowse && self.panels[MAIN].is_visible() {
+            self.refresh_browse();
         }
         if self.shown[RIGHT] == Screen::ModOrder && self.panels[RIGHT].is_visible() {
             self.refresh_mod_order();
@@ -791,7 +830,7 @@ impl MenuSystem {
         }
         self.shown[panel] = screen;
         if panel == MAIN {
-            if matches!(screen, Screen::Mods | Screen::ModSettings) {
+            if matches!(screen, Screen::Mods | Screen::ModSettings | Screen::ModBrowse) {
                 // The priority list goes up beside the Mods screen.
                 if self.shown[RIGHT] != Screen::ModOrder {
                     self.right_before_mods = Some(self.shown[RIGHT]);
@@ -823,7 +862,7 @@ impl MenuSystem {
         match self.shown[panel] {
             Screen::Keyboard => self.handle(Action::Key(KbKey::Cancel)),
             Screen::Pause => self.session_mut().resume(),
-            Screen::ModSettings => self.show(panel, Screen::Mods),
+            Screen::ModSettings | Screen::ModBrowse => self.show(panel, Screen::Mods),
             s if s.is_sub() => self.show(panel, Screen::home(panel)),
             _ => {}
         }
@@ -856,6 +895,11 @@ impl MenuSystem {
             | Action::ModToggle
             | Action::ModDelete
             | Action::ModReload
+            | Action::ModBrowse
+            | Action::BrowseRow(_)
+            | Action::BrowsePage(_)
+            | Action::BrowseInstall
+            | Action::BrowseRefresh
             | Action::ModSettings
             | Action::ModSetPage(_)
             | Action::ModSetToggle(_)
@@ -1035,6 +1079,41 @@ impl MenuSystem {
                 }
                 self.refresh_mods();
             }
+            Action::ModBrowse => {
+                if let Some(m) = self.mods.as_mut() {
+                    m.bind_mut().fetch_catalog(false);
+                }
+                self.browse_drawn.clear();
+                self.show(MAIN, Screen::ModBrowse);
+            }
+            Action::BrowseRow(row) => {
+                let list = self.browse_list();
+                if let Some(m) = list.get(self.browse_page * ROWS + row) {
+                    self.browse_selected = Some(m.repo.clone());
+                }
+                self.refresh_browse();
+            }
+            Action::BrowsePage(dir) => {
+                let pages = self.browse_list().len().div_ceil(ROWS).max(1);
+                self.browse_page = (self.browse_page as i32 + dir).rem_euclid(pages as i32) as usize;
+                self.refresh_browse();
+            }
+            Action::BrowseInstall => {
+                let picked = self.browse_list().into_iter().find(|m| Some(&m.repo) == self.browse_selected.as_ref());
+                if let (Some(host), Some(m)) = (self.mods.as_mut(), picked) {
+                    let ok = host.bind().catalog_status(&m) != catalog::Status::NeedsNewerGame;
+                    if ok && !host.bind().is_installing() {
+                        host.bind_mut().install(&m.spec());
+                    }
+                }
+                self.refresh_browse();
+            }
+            Action::BrowseRefresh => {
+                if let Some(m) = self.mods.as_mut() {
+                    m.bind_mut().fetch_catalog(true);
+                }
+                self.refresh_browse();
+            }
             Action::ModSettings => {
                 self.mod_settings_page = 0;
                 self.mod_settings_drawn = Default::default();
@@ -1209,6 +1288,7 @@ impl MenuSystem {
                     KeyboardTarget::Library => self.view_opts.query.clone(),
                     KeyboardTarget::Online => self.browser.as_ref().map_or(String::new(), |b| b.search_text().to_string()),
                     KeyboardTarget::ModRepo => String::new(),
+                    KeyboardTarget::ModSearch => self.browse_query.clone(),
                 };
                 self.keyboard_target = Some(target);
                 // The middle panel's keyboard types a song search or a mod's GitHub repo.
@@ -1217,6 +1297,7 @@ impl MenuSystem {
                         KeyboardTarget::Library => ("Search your songs", "Search"),
                         KeyboardTarget::Online => ("Search BeatSaver", "Search"),
                         KeyboardTarget::ModRepo => ("GitHub owner/repo", "Install"),
+                        KeyboardTarget::ModSearch => ("Search mods", "Search"),
                     };
                     for (_, kb) in ui.keyboards.iter_mut().filter(|(p, _)| *p == target.panel()) {
                         kb.title.set_text(title);
@@ -1252,12 +1333,18 @@ impl MenuSystem {
                                     m.bind_mut().install(&text);
                                 }
                             }
+                            Some(KeyboardTarget::ModSearch) => {
+                                self.browse_query = text;
+                                self.browse_page = 0;
+                                self.browse_selected = None;
+                            }
                             None => {}
                         }
                     }
                     match target {
                         // Back to the Mods screen it came from.
                         Some(KeyboardTarget::ModRepo) => self.show(MAIN, Screen::Mods),
+                        Some(KeyboardTarget::ModSearch) => self.show(MAIN, Screen::ModBrowse),
                         Some(t) => self.show(t.panel(), Screen::home(t.panel())),
                         None => {}
                     }
@@ -2247,6 +2334,10 @@ impl MenuSystem {
         add(&mut v, &body);
 
         let mut foot = w::hbox();
+        let mut browse = w::button("Browse");
+        browse.set_custom_minimum_size(Vector2::new(200.0, w::ROW_H));
+        self.on(&browse, Action::ModBrowse);
+        add(&mut foot, &browse);
         let mut install = w::button("Install from GitHub");
         install.set_custom_minimum_size(Vector2::new(360.0, w::ROW_H));
         self.on(&install, Action::OpenKeyboard(KeyboardTarget::ModRepo));
@@ -2340,6 +2431,201 @@ impl MenuSystem {
             }
         }
         ui.status.set_text(host.status());
+    }
+
+    // ---- the Browse screen (the mod catalog) ----
+
+    /// Build the Browse screen on the middle panel: a search, the catalog's mods, and the picked
+    /// one's details with its install button.
+    fn build_browse_screen(&mut self) {
+        let mut root = self.panels[MAIN].content.clone();
+        let mut c = Control::new_alloc();
+        root.add_child(&c);
+        c.set_anchors_and_offsets_preset(godot::classes::control::LayoutPreset::FULL_RECT);
+        let mut v = w::backdrop(&mut c);
+
+        let mut head = w::hbox();
+        add(&mut head, &w::title("Browse", 54, ACCENT));
+        let mut search = w::expand_h(w::button(""));
+        search.set_text_alignment(HorizontalAlignment::LEFT);
+        search.set_clip_text(true);
+        self.on(&search, Action::OpenKeyboard(KeyboardTarget::ModSearch));
+        add(&mut head, &search);
+        let mut refresh = w::button("Refresh");
+        refresh.set_custom_minimum_size(Vector2::new(150.0, w::ROW_H));
+        self.on(&refresh, Action::BrowseRefresh);
+        add(&mut head, &refresh);
+        let mut back = w::button("Back");
+        back.set_custom_minimum_size(Vector2::new(150.0, w::ROW_H));
+        self.on(&back, Action::Back(MAIN));
+        add(&mut head, &back);
+        add(&mut v, &head);
+
+        let mut body = w::hbox();
+        body.set_v_size_flags(SizeFlags::EXPAND_FILL);
+        let mut list = w::vbox();
+        list.set_custom_minimum_size(Vector2::new(460.0, 0.0));
+        let mut rows = Vec::new();
+        for r in 0..ROWS {
+            let mut b = w::button("");
+            b.set_text_alignment(HorizontalAlignment::LEFT);
+            b.set_clip_text(true);
+            b.set_toggle_mode(true);
+            b.set_custom_minimum_size(Vector2::new(460.0, 58.0));
+            b.add_theme_font_size_override("font_size", 26);
+            self.on(&b, Action::BrowseRow(r));
+            add(&mut list, &b);
+            rows.push(b);
+        }
+        add(&mut list, &w::spacer());
+        let mut pager = w::hbox();
+        let prev = w::button("‹");
+        self.on(&prev, Action::BrowsePage(-1));
+        add(&mut pager, &prev);
+        let page = w::expand_h(w::centered(w::label("", 24, DIM)));
+        add(&mut pager, &page);
+        let next = w::button("›");
+        self.on(&next, Action::BrowsePage(1));
+        add(&mut pager, &next);
+        add(&mut list, &pager);
+        add(&mut body, &list);
+
+        let mut detail = w::expand_h(w::vbox());
+        let name = w::title("", 40, TEXT);
+        add(&mut detail, &name);
+        let meta = w::label("", 24, DIM);
+        add(&mut detail, &meta);
+        let repo = w::label("", 22, DIM);
+        add(&mut detail, &repo);
+        let description = w::wrapped("", 26, TEXT);
+        add(&mut detail, &description);
+        add(&mut detail, &w::spacer());
+        let mut install = w::button("Install");
+        install.add_theme_font_size_override("font_size", 36);
+        self.on(&install, Action::BrowseInstall);
+        add(&mut detail, &install);
+        add(&mut body, &detail);
+        add(&mut v, &body);
+
+        let mut status = w::label("", 24, DIM);
+        status.set_clip_text(true);
+        add(&mut v, &status);
+
+        if let Some(ui) = self.ui.as_mut() {
+            ui.screens.push((MAIN, Screen::ModBrowse, c));
+        }
+        self.browse_ui = Some(BrowseUi { rows, page, search, name, meta, repo, description, install, status });
+        self.sync_screens();
+    }
+
+    /// The catalog's mods matching the search, most stars first.
+    fn browse_list(&self) -> Vec<CatalogMod> {
+        let Some(host) = self.mods.as_ref() else { return Vec::new() };
+        let mut list: Vec<CatalogMod> = host.bind().catalog().iter().filter(|m| catalog::matches(m, &self.browse_query)).cloned().collect();
+        list.sort_by_key(|m| (std::cmp::Reverse(m.stars), m.name.to_lowercase()));
+        list
+    }
+
+    /// Redraw the Browse screen if anything on it changed.
+    fn refresh_browse(&mut self) {
+        let list = self.browse_list();
+        let Some(host) = self.mods.clone() else { return };
+        let host = host.bind();
+        if !self.browse_selected.as_ref().is_some_and(|r| list.iter().any(|m| &m.repo == r)) {
+            self.browse_selected = list.first().map(|m| m.repo.clone());
+        }
+        let pages = list.len().div_ceil(ROWS).max(1);
+        self.browse_page = self.browse_page.min(pages - 1);
+        let statuses: Vec<catalog::Status> = list.iter().map(|m| host.catalog_status(m)).collect();
+        // Everything the screen shows, as one string: redraw only when it changes.
+        let key = format!(
+            "{}|{}|{:?}|{:?}|{}|{}|{:?}|{:?}",
+            self.browse_page,
+            self.browse_query,
+            self.browse_selected,
+            host.catalog_state(),
+            host.status(),
+            host.is_installing(),
+            statuses,
+            list.iter().map(|m| (&m.repo, &m.sha)).collect::<Vec<_>>()
+        );
+        if key == self.browse_drawn {
+            return;
+        }
+        self.browse_drawn = key;
+        let (page, selected) = (self.browse_page, self.browse_selected.clone());
+        let Some(ui) = self.browse_ui.as_mut() else { return };
+        let search = if self.browse_query.is_empty() { "Search…".to_string() } else { format!("Search:  {}", self.browse_query) };
+        ui.search.set_text(&search);
+        for (r, b) in ui.rows.iter_mut().enumerate() {
+            let i = page * ROWS + r;
+            match list.get(i) {
+                Some(m) => {
+                    let mark = match statuses[i] {
+                        catalog::Status::Installed => "●",
+                        catalog::Status::Update => "↑",
+                        _ => "○",
+                    };
+                    b.set_text(&format!("{mark}  {}", m.name));
+                    b.set_visible(true);
+                    b.set_pressed_no_signal(selected.as_ref() == Some(&m.repo));
+                }
+                None => b.set_visible(false),
+            }
+        }
+        let page_text = if pages > 1 { format!("{} / {pages}", page + 1) } else { String::new() };
+        ui.page.set_text(&page_text);
+        if let Some(mut pager) = ui.page.get_parent().and_then(|p| p.try_cast::<Control>().ok()) {
+            pager.set_visible(pages > 1);
+        }
+        let picked = list.iter().position(|m| Some(&m.repo) == selected.as_ref());
+        match picked {
+            Some(i) => {
+                let m = &list[i];
+                ui.name.set_text(&m.name);
+                let mut meta = Vec::new();
+                if !m.version.is_empty() {
+                    meta.push(format!("v{}", m.version));
+                }
+                if !m.author.is_empty() {
+                    meta.push(m.author.clone());
+                }
+                meta.push(format!("★ {}", m.stars));
+                ui.meta.set_text(&meta.join("  ·  "));
+                ui.repo.set_text(&m.repo);
+                ui.description.set_text(&m.description);
+                let (label, enabled) = match statuses[i] {
+                    _ if host.is_installing() => ("Installing…", false),
+                    catalog::Status::NotInstalled => ("Install", true),
+                    catalog::Status::Update => ("Update", true),
+                    catalog::Status::Installed => ("Reinstall", true),
+                    catalog::Status::NeedsNewerGame => ("Needs a newer game", false),
+                };
+                ui.install.set_text(label);
+                ui.install.set_disabled(!enabled);
+                ui.install.set_visible(true);
+            }
+            None => {
+                let empty = match host.catalog_state() {
+                    CatalogState::Loading if host.catalog().is_empty() => "Loading…",
+                    _ if !self.browse_query.is_empty() => "No matches",
+                    _ => "No mods",
+                };
+                ui.name.set_text(empty);
+                for l in [&mut ui.meta, &mut ui.repo, &mut ui.description] {
+                    l.set_text("");
+                }
+                ui.install.set_visible(false);
+            }
+        }
+        // Install progress first; else why the list may be stale.
+        let status = match host.catalog_state() {
+            _ if !host.status().is_empty() => host.status().to_string(),
+            CatalogState::Failed(e) => format!("Can't load the mod list: {e}"),
+            CatalogState::Loading if !host.catalog().is_empty() => "Updating…".to_string(),
+            _ => String::new(),
+        };
+        ui.status.set_text(&status);
     }
 
     // ---- the priority panel (beside the Mods screen) ----

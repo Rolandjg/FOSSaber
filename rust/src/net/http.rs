@@ -40,6 +40,8 @@ pub struct HttpLane<T> {
     slots: Vec<Slot<T>>,
     queue: VecDeque<Request<T>>,
     finished: Finished,
+    /// Who the requests go to, for error messages.
+    server: &'static str,
 }
 
 impl<T: Clone + PartialEq> HttpLane<T> {
@@ -64,7 +66,13 @@ impl<T: Clone + PartialEq> HttpLane<T> {
                 Slot { node, busy: None }
             })
             .collect();
-        Self { slots, queue: VecDeque::new(), finished }
+        Self { slots, queue: VecDeque::new(), finished, server: "BeatSaver" }
+    }
+
+    /// Name the server in error messages (default "BeatSaver").
+    pub fn with_server(mut self, server: &'static str) -> Self {
+        self.server = server;
+        self
     }
 
     /// Fetch `url` into memory.
@@ -114,7 +122,7 @@ impl<T: Clone + PartialEq> HttpLane<T> {
             let result = if result == 0 && (200..300).contains(&code) {
                 Ok(body.to_vec())
             } else {
-                Err(describe_failure(result, code))
+                Err(describe_failure(self.server, result, code))
             };
             if let (Err(e), Some(file)) = (&result, &req.to_file) {
                 godot_warn!("[Http] {} -> {file}: {e}", req.url);

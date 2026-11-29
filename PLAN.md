@@ -100,7 +100,6 @@ jello_saber/
     ui/                  # menu logic, song browser, settings, results, VR pointer
     mods/                # Lua 5.4 modding: ModHost, sandboxed runtimes, the Lua API, GitHub installs
     (tests: `cargo test`: pure-Rust parsers, scoring, timing math, no engine needed)
-  mods/                  # mods shipped with the game (each: mod.json + main.lua)
   docs/modding.md        # the modding guide and API reference
   export_presets.cfg     # Quest / Linux / Windows exports
 ```

@@ -475,15 +475,16 @@ pub fn parse_search(bytes: &[u8]) -> Result<SearchPage, String> {
     Ok(SearchPage { maps: docs.iter().filter_map(RemoteMap::from_json).collect(), pages: num("pages") as u32, total: num("total") })
 }
 
-/// A message for a failed request: `result` is Godot's `HTTPRequest.Result`, `code` the HTTP status.
-pub fn describe_failure(result: i64, code: i64) -> String {
+/// A message for a failed request to `server` (the name the player sees): `result` is Godot's
+/// `HTTPRequest.Result`, `code` the HTTP status.
+pub fn describe_failure(server: &str, result: i64, code: i64) -> String {
     match (result, code) {
-        (0, 429) => "BeatSaver is busy (too many requests). Try again in a minute.".into(),
-        (0, 404) => "Not found on BeatSaver.".into(),
-        (0, c) if c >= 500 => format!("BeatSaver is having trouble (HTTP {c}). Try again later."),
-        (0, c) => format!("BeatSaver answered HTTP {c}."),
+        (0, 429) => format!("{server} is busy (too many requests). Try again in a minute."),
+        (0, 404) => format!("Not found on {server}."),
+        (0, c) if c >= 500 => format!("{server} is having trouble (HTTP {c}). Try again later."),
+        (0, c) => format!("{server} answered HTTP {c}."),
         // CANT_CONNECT, CANT_RESOLVE, CONNECTION_ERROR, TLS_HANDSHAKE_ERROR, NO_RESPONSE
-        (2..=6, _) => "Can't reach BeatSaver. Is the headset online?".into(),
+        (2..=6, _) => format!("Can't reach {server}. Is the headset online?"),
         (7, _) => "The download is too big.".into(),
         (10 | 11, _) => "Can't save the download. Is the storage full?".into(),
         (12, _) => "Too many redirects.".into(),
@@ -757,8 +758,8 @@ mod tests {
 
     #[test]
     fn failures_read_well() {
-        assert!(describe_failure(0, 429).contains("busy"));
-        assert!(describe_failure(3, 0).contains("reach"));
-        assert!(describe_failure(0, 503).contains("503"));
+        assert!(describe_failure("BeatSaver", 0, 429).contains("busy"));
+        assert!(describe_failure("BeatSaver", 3, 0).contains("reach"));
+        assert!(describe_failure("BeatSaver", 0, 503).contains("503"));
     }
 }
